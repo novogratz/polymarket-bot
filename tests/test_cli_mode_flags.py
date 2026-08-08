@@ -1,6 +1,9 @@
 """Tests for the --dry-run / --live / --profile / --yes CLI flags on auto-loop."""
 
+import contextlib
+import json
 import os
+import tempfile
 
 os.environ["POLYMARKET_SKIP_DOTENV"] = "1"
 for _k in [k for k in os.environ if k.startswith("POLYMARKET_") and k != "POLYMARKET_SKIP_DOTENV"]:
@@ -80,25 +83,60 @@ class CliAutoLoopFlagsTests(unittest.TestCase):
         self.assertAlmostEqual(settings.paper_balance_usd, 20.0)
 
     def test_live_without_yes_aborts_on_non_tty(self):
-        with patch("polymarket_bot.main.smart_money_loop") as loop_mock:
+        with patch("polymarket_bot.race_strategies.grinder_loop") as loop_mock:
             result = self.runner.invoke(
-                self.app, ["auto-loop", "--live", "--profile", "live-90"]
+                self.app, ["auto-loop", "--live", "--profile", "grinder"]
             )
         # CliRunner provides a non-TTY stdin -> confirmation refuses.
         self.assertNotEqual(result.exit_code, 0)
         loop_mock.assert_not_called()
 
     def test_live_with_yes_skips_prompt(self):
-        with patch("polymarket_bot.main.smart_money_loop") as loop_mock:
+        with patch("polymarket_bot.race_strategies.grinder_loop") as loop_mock:
             result = self.runner.invoke(
                 self.app,
-                ["auto-loop", "--live", "--profile", "live-90", "--yes"],
+                ["auto-loop", "--live", "--profile", "grinder", "--yes"],
             )
         self.assertEqual(result.exit_code, 0, msg=(result.stderr or "") + (result.stdout or ""))
         loop_mock.assert_called_once()
         settings = loop_mock.call_args.args[0]
-        # live-90.toml sets position_pct = 0.18
-        self.assertAlmostEqual(settings.smart_position_pct, 0.18)
+        self.assertTrue(settings.race_weather_only)
+        self.assertAlmostEqual(settings.race_weather_forecast_min_edge, 0.02)
+
+    def test_every_research_profile_is_blocked_from_live_execution(self):
+        profiles_dir = Path("configs/profiles")
+        research_profiles = sorted(
+            path.stem
+            for path in profiles_dir.glob("*.toml")
+            if path.stem not in {"grinder", "grinder_b", "grinder_c"}
+        )
+        self.assertTrue(research_profiles)
+
+        for profile in research_profiles:
+            with self.subTest(profile=profile):
+                result = self.runner.invoke(
+                    self.app,
+                    ["auto-loop", "--live", "--profile", profile, "--yes"],
+                )
+                self.assertNotEqual(result.exit_code, 0)
+                combined = (result.stderr or "") + (result.stdout or "")
+                self.assertIn("research-only", combined)
+
+    def test_live_hot_swap_rejects_research_profile(self):
+        from polymarket_bot.config import Settings
+        from polymarket_bot.main import _maybe_reload_active_profile
+
+        with tempfile.TemporaryDirectory() as tmp, contextlib.chdir(tmp):
+            data_dir = Path("data")
+            data_dir.mkdir()
+            active = data_dir / "live_active_profile.json"
+            active.write_text(json.dumps({"profile": "smart"}), encoding="utf-8")
+            settings = Settings(dry_run=False, live_trading_enabled=True)
+
+            replacement, mtime = _maybe_reload_active_profile(settings, 0.0)
+
+        self.assertIsNone(replacement)
+        self.assertGreater(mtime, 0.0)
 
     def test_dry_run_does_not_apply_live_value_from_profile(self):
         # In dry-run mode the assumed_live_balance_usd from live-90 should still apply,

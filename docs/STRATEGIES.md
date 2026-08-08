@@ -1,5 +1,7 @@
 # Live Strategy
 
+> Production invariant: real-money execution and live profile hot-swaps accept only the three synchronized weather profiles (`grinder`, `grinder_b`, and `grinder_c`). Other bundled engines are retained solely for dry-run research.
+
 The production strategy is a deterministic, weather-only grinder. Its purpose is to enter short-dated temperature markets only when an external forecast supports the traded outcome at a better probability than the market price.
 
 This document describes policy, not a profit guarantee. Weather observations, venue resolution rules, forecast error, liquidity, and execution can all produce losses.
@@ -10,7 +12,7 @@ Every candidate passes the following sequence:
 
 1. **Active market** — the market must be open, tradable, and have identifiable outcome tokens.
 2. **Weather classification** — the question must describe a supported weather or temperature event. All other categories, including cryptocurrency, are rejected.
-3. **Time window** — the configured close or `gameStartTime` must be within six hours. A weather market whose Gamma deadline is already stale can still pass when its target date is today in US/Eastern and Polymarket continues accepting orders. A non-current target date must also have at least 12 hours to close, which normally excludes it from the six-hour discovery window.
+3. **Time window** — the configured close or `gameStartTime` must be within six hours. A weather market whose Gamma deadline is already stale can still pass when its target date is today in the market city's approximate local time and Polymarket continues accepting orders. A non-current target date must also have at least 12 hours to close, which normally excludes it from the six-hour discovery window.
 4. **Market activity** — reported liquidity and reported 24-hour volume must each be at least $50. `max_spread` is 1.0, so it rejects invalid or extreme quote relationships rather than imposing a practical tight-spread gate.
 5. **Price band** — the candidate's current ask must be between 0.90 and 0.97 inclusive.
 6. **Forecast mapping** — the city, target date, unit, temperature band, and traded outcome must map unambiguously to forecast inputs.
