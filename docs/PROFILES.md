@@ -25,6 +25,8 @@ The remaining files are retained for dry-run evaluation and compatibility:
 
 Do not assume a profile is approved for production because it exists in the repository.
 
+The CLI enforces this boundary: only `grinder`, `grinder_b`, and `grinder_c` may run with `--live`, including hot-swaps through `data/live_active_profile.json`. Research profiles remain fully available with `--dry-run`.
+
 ## Configuration precedence
 
 For `pmbot auto-loop`, configuration is resolved in this order:

@@ -6,6 +6,14 @@ All notable changes are documented here. This project follows [Keep a Changelog]
 
 No unreleased changes.
 
+## [6.1.1] - 2026-08-08
+
+### Changed
+
+- Enforced the synchronized weather strategy across every real-money launch path: only `grinder`, `grinder_b`, and `grinder_c` can run live or be selected by live profile hot-swap.
+- Kept non-weather profiles available for isolated dry-run research instead of copying ignored weather settings into incompatible engines.
+- Updated CLI identity and customer documentation to make the production/research boundary explicit.
+
 ## [6.1.0] - 2026-08-07
 
 ### Added
@@ -97,7 +105,8 @@ No unreleased changes.
 
 - Trade journal, dry-run race tooling, Telegram reports, and strategy profiles.
 
-[Unreleased]: https://github.com/novogratz/polymarket-bot/compare/v6.1.0...HEAD
+[Unreleased]: https://github.com/novogratz/polymarket-bot/compare/v6.1.1...HEAD
+[6.1.1]: https://github.com/novogratz/polymarket-bot/compare/v6.1.0...v6.1.1
 [6.1.0]: https://github.com/novogratz/polymarket-bot/compare/v6.0.2...v6.1.0
 [6.0.2]: https://github.com/novogratz/polymarket-bot/compare/v6.0.1...v6.0.2
 [6.0.1]: https://github.com/novogratz/polymarket-bot/compare/v6.0.0...v6.0.1

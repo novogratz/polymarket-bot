@@ -109,6 +109,8 @@ bash scripts/run_live_70.sh
 
 Bots 2 and 3 use `scripts/run_live_b.sh` and `scripts/run_live_c.sh`. Each launcher selects its own profile, label, and reporting process. The launchers do **not** set distinct live state paths: by default they all use `data/paper_state.json`, `data/trade_journal.jsonl`, and the colocated realized cache. Run them from separate deployments or explicitly set unique state and journal paths before running more than one bot from the same checkout. Stop a foreground stack with `Ctrl+C` and confirm that all child processes exit.
 
+Real-money execution is restricted to `grinder`, `grinder_b`, and `grinder_c`. Every other bundled profile is research-only and is rejected when combined with `--live`; those profiles remain available for isolated dry runs.
+
 Before every production start:
 
 1. Confirm the intended profile and wallet.

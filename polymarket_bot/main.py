@@ -54,6 +54,8 @@ from .smart_money import (
 from .strategy import rank_markets
 from .trading import build_client, execute_live_sell, execute_live_trade
 
+LIVE_WEATHER_PROFILES = frozenset({"grinder", "grinder_b", "grinder_c"})
+
 
 def _step(settings: Settings, msg: str = "") -> None:
     """Print a progress line unless POLYMARKET_QUIET=1 silences intermediate steps."""
@@ -3130,9 +3132,10 @@ def _maybe_reload_active_profile(
     Skipped in dry-run mode — only live bots hot-swap.
 
     File format::
-        {"profile": "baseline", "reason": "...", "switched_at": "2026-..."}
+        {"profile": "grinder_b", "reason": "...", "switched_at": "2026-..."}
 
-    A profile name resolves to ``configs/profiles/<name>.toml``. Reload uses
+    Only synchronized production weather profiles are accepted. A profile name
+    resolves to ``configs/profiles/<name>.toml``. Reload uses
     ``apply_profile_to_env(override=True)`` so the new TOML values overwrite
     the previous ones, then rebuilds Settings from env. Tick logic picks up
     the new settings on the next iteration.
@@ -3156,6 +3159,14 @@ def _maybe_reload_active_profile(
         return None, mtime
     profile_name = str(payload.get("profile") or "").strip()
     if not profile_name:
+        return None, mtime
+    if profile_name not in LIVE_WEATHER_PROFILES:
+        allowed = ", ".join(sorted(LIVE_WEATHER_PROFILES))
+        print(
+            f"[profile-swap] rejected non-production profile {profile_name!r}; "
+            f"live profiles: {allowed}",
+            flush=True,
+        )
         return None, mtime
     current = os.environ.get("POLYMARKET_PROFILE_LABEL", "")
     if profile_name == current:
@@ -3658,7 +3669,7 @@ app = typer.Typer(
     name="pmbot",
     no_args_is_help=True,
     add_completion=False,
-    help="Polymarket smart-money copy-trading bot.",
+    help="Deterministic Polymarket weather trading engine.",
 )
 app.add_typer(dry_run_app, name="dry-run")
 
@@ -3702,7 +3713,7 @@ def _root(
         help="Show the pmbot version and exit.",
     ),
 ) -> None:
-    """Polymarket smart-money copy-trading bot."""
+    """Deterministic Polymarket weather trading engine."""
 
 
 @app.command("auto-loop")
@@ -3772,6 +3783,14 @@ def cli_auto_loop(
     except ProfileValidationError as exc:
         typer.echo(f"profile error: {exc}", err=True)
         raise typer.Exit(code=2) from exc
+    if live and profile not in LIVE_WEATHER_PROFILES:
+        allowed = ", ".join(sorted(LIVE_WEATHER_PROFILES))
+        typer.echo(
+            f"Profile {profile!r} is research-only and cannot run live. "
+            f"Maintained live profiles: {allowed}.",
+            err=True,
+        )
+        raise typer.Exit(code=2)
     apply_profile_to_env(loaded)
 
     # 4) Dry-run: provision the named run directory and inject paths into env
