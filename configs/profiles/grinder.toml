@@ -5,7 +5,7 @@
 
 [run]
 # Reporting baseline; the launcher reads the venue balance each tick.
-starting_cash = 85.0
+starting_cash = 92.64
 mode = "grinder"
 
 [sizing]

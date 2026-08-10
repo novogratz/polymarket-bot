@@ -78,7 +78,7 @@ class LoadProfileTests(unittest.TestCase):
         for name in ("grinder.toml", "grinder_b.toml", "grinder_c.toml"):
             with self.subTest(profile=name):
                 profile = load_profile(profiles_dir / name)
-                self.assertEqual(profile.starting_cash, 85.0)
+                self.assertEqual(profile.starting_cash, 92.64)
                 self.assertEqual(profile.values["POLYMARKET_RACE_MAX_HOURS"], "6.0")
                 self.assertEqual(profile.values["POLYMARKET_RACE_WEATHER_STOP_PRICE"], "0.0")
                 self.assertEqual(profile.values["POLYMARKET_RACE_SL_PCT"], "1.0")
